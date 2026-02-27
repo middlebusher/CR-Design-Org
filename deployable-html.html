@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creative Request Hub</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8f9fb; min-height: 100vh; color: #374151; }
+  .banner { background: #0C0A0E; padding: 24px 32px 20px; }
+  .banner h1 { color: #fff; font-size: 22px; font-weight: 700; }
+  .banner p { color: rgba(255,255,255,0.65); font-size: 13px; margin: 4px 0 16px; }
+  .tabs { display: flex; gap: 4px; background: rgba(255,255,255,0.1); border-radius: 10px; padding: 3px; width: fit-content; }
+  .tab { padding: 7px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; background: transparent; color: rgba(255,255,255,0.8); transition: all .2s; }
+  .tab.active { background: #fff; }
+  .tab.active[data-tab="form"] { color: #F04006; }
+  .tab.active[data-tab="queue"] { color: #4338ca; }
+  .container { max-width: 800px; margin: 0 auto; padding: 24px 16px 60px; }
+  .section { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; padding: 20px 20px 24px; margin-bottom: 20px; }
+  .section h2 { font-size: 14px; font-weight: 700; color: #000; margin-bottom: 14px; letter-spacing: 0.01em; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .span2 { grid-column: 1 / -1; }
+  label.field-label { display: block; font-size: 11px; font-weight: 600; color: #000; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  input, textarea, select { width: 100%; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; padding: 8px 12px; font-size: 13px; outline: none; font-family: inherit; transition: border .2s, box-shadow .2s; }
+  input:focus, textarea:focus, select:focus { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+  textarea { resize: vertical; }
+  .priority-btns { display: flex; gap: 6px; }
+  .priority-btn { flex: 1; padding: 6px 0; border-radius: 6px; border: 1px solid #e5e7eb; background: #fff; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .priority-btn.active { border-width: 2px; }
+  .platform-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .platform-chip { padding: 5px 12px; border-radius: 20px; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; font-size: 12px; font-weight: 500; cursor: pointer; transition: all .15s; }
+  .platform-chip.active { border: 1.5px solid #4338ca; background: #eef2ff; color: #4338ca; }
+  .submit-btn { background: linear-gradient(135deg, #FF570A, #ff7a3a); color: #fff; border: none; border-radius: 10px; padding: 14px 0; font-size: 15px; font-weight: 700; cursor: pointer; width: 100%; letter-spacing: 0.01em; box-shadow: 0 4px 14px rgba(255,87,10,0.3); transition: opacity .2s; }
+  .submit-btn:hover { opacity: 0.92; }
+  .toast { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; color: #065f46; font-size: 14px; font-weight: 500; }
+  .slider-wrap { padding: 4px 0; }
+  .slider-wrap input[type="range"] { width: 100%; accent-color: #4338ca; cursor: pointer; }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 10px; color: #9ca3af; margin-top: 2px; }
+  /* Queue */
+  .filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .filters span.label { font-size: 12px; color: #9ca3af; font-weight: 600; }
+  .filter-btn { padding: 4px 12px; border-radius: 6px; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .filter-btn.active { border: 1.5px solid #4338ca; background: #eef2ff; color: #4338ca; }
+  .divider { color: #e5e7eb; }
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e5e7eb; margin-bottom: 10px; cursor: pointer; overflow: hidden; transition: box-shadow .2s; }
+  .card.expanded { box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+  .card-row { display: flex; align-items: center; padding: 14px 16px; gap: 12px; }
+  .priority-bar { width: 4px; height: 36px; border-radius: 2px; flex-shrink: 0; }
+  .card-info { flex: 1; min-width: 0; }
+  .card-title { font-size: 14px; font-weight: 600; color: #1e1b4b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+  .status-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .card-due { font-size: 11px; color: #9ca3af; white-space: nowrap; }
+  .chevron { font-size: 16px; color: #9ca3af; transition: transform .2s; }
+  .chevron.open { transform: rotate(180deg); }
+  .card-detail { border-top: 1px solid #f3f4f6; padding: 16px 20px; font-size: 13px; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .detail-label { font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; }
+  .detail-value { color: #374151; line-height: 1.5; }
+  .status-btns { margin-top: 16px; display: flex; gap: 6px; align-items: center; }
+  .status-btns span { font-size: 11px; color: #9ca3af; line-height: 28px; margin-right: 4px; }
+  .status-btn { padding: 4px 14px; border-radius: 6px; border: 1px solid #e5e7eb; background: #fff; color: #6b7280; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .status-btn.active { border-width: 1.5px; }
+  .empty { text-align: center; color: #9ca3af; padding: 40px; font-size: 14px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <h1>Creative Request Hub</h1>
+  <p>Submit and track design requests in one place</p>
+  <div class="tabs">
+    <button class="tab active" data-tab="form" onclick="switchTab('form')">New Request</button>
+    <button class="tab" data-tab="queue" onclick="switchTab('queue')">Queue (<span id="queueCount">2</span>)</button>
+  </div>
+</div>
+
+<div class="container">
+  <div id="toast" class="toast hidden"><span>✓</span> Request submitted! Your designer will be in touch.</div>
+
+  <!-- FORM VIEW -->
+  <div id="formView">
+    <!-- Basics -->
+    <div class="section">
+      <h2>Basics</h2>
+      <div class="grid">
+        <div class="span2">
+          <label class="field-label">Project Title *</label>
+          <input id="f-title" placeholder="e.g. Q3 Campaign Social Set" />
+        </div>
+        <div>
+          <label class="field-label">Your Name *</label>
+          <input id="f-requester" placeholder="Jane Smith" />
+        </div>
+        <div>
+          <label class="field-label">Team / Department</label>
+          <input id="f-team" placeholder="Marketing" />
+        </div>
+        <div>
+          <label class="field-label">Asset Type *</label>
+          <select id="f-assetType">
+            <option value="">Select…</option>
+            <option>Social Media Graphics</option>
+            <option>Presentation / Deck</option>
+            <option>Email / Newsletter</option>
+            <option>Landing Page</option>
+            <option>Web Update</option>
+            <option>Print Collateral</option>
+            <option>Video / Motion</option>
+            <option>Brand Asset</option>
+            <option>Illustration / Icon</option>
+            <option>Ad Creative</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Priority</label>
+          <div class="priority-btns" id="priorityBtns"></div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <label class="field-label">Platforms / Channels</label>
+        <div class="platform-chips" id="platformChips"></div>
+      </div>
+    </div>
+
+    <!-- Creative Direction -->
+    <div class="section">
+      <h2>This project would be a success if…</h2>
+      <label class="field-label">Objective / Goal *</label>
+      <textarea id="f-objective" rows="2" placeholder="What should this asset achieve? e.g. Drive 500 webinar signups"></textarea>
+      <div class="grid" style="margin-top:12px">
+        <div>
+          <label class="field-label">Target Audience</label>
+          <input id="f-audience" placeholder="e.g. SaaS founders, 30-45" />
+        </div>
+        <div>
+          <label class="field-label">Brand Message</label>
+          <input id="f-keyMessage" placeholder="Core brand takeaway" />
+        </div>
+      </div>
+      <div class="grid" style="margin-top:12px">
+        <div>
+          <label class="field-label">Call to Action</label>
+          <input id="f-cta" placeholder="e.g. Sign Up Free" />
+        </div>
+        <div>
+          <label class="field-label">Dimensions / Format</label>
+          <input id="f-dimensions" placeholder="e.g. 1080x1080, A4, 16:9" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Assets & Context -->
+    <div class="section">
+      <h2>Assets & Context</h2>
+      <label class="field-label">Copy / Text Content</label>
+      <textarea id="f-copy" rows="2" placeholder="Final copy, or link to a doc with copy"></textarea>
+      <div class="grid" style="margin-top:12px">
+        <div>
+          <label class="field-label">Brand / Style Notes</label>
+          <textarea id="f-brandNotes" rows="2" placeholder="Tone, palette, do's & don'ts"></textarea>
+        </div>
+        <div>
+          <label class="field-label">References / Inspiration</label>
+          <textarea id="f-references" rows="2" placeholder="Links to moodboards, examples, Figma"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logistics -->
+    <div class="section">
+      <h2>Logistics</h2>
+      <label class="field-label">Parent Initiative / Project</label>
+      <input id="f-initiative" placeholder="e.g. Q3 Brand Refresh, Product Launch 2026" />
+      <div class="grid" style="margin-top:12px">
+        <div>
+          <label class="field-label">Due Date *</label>
+          <input type="date" id="f-dueDate" />
+        </div>
+        <div>
+          <label class="field-label" id="flexLabel">Due date is: Flexible</label>
+          <div class="slider-wrap">
+            <input type="range" id="f-dueFlex" min="0" max="4" step="1" value="2" oninput="updateFlexLabel()" />
+            <div class="slider-labels"><span>Hard deadline</span><span>Whenever</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <label class="field-label">Additional Notes</label>
+        <input id="f-notes" placeholder="Anything else the designer should know" />
+      </div>
+    </div>
+
+    <button class="submit-btn" onclick="submitForm()">Submit Request</button>
+  </div>
+
+  <!-- QUEUE VIEW -->
+  <div id="queueView" class="hidden">
+    <div class="filters" id="filtersBar"></div>
+    <div id="queueList"></div>
+  </div>
+</div>
+
+<script>
+const PRIORITIES = { Urgent: "#ef4444", High: "#f59e0b", Medium: "#3b82f6", Low: "#22c55e" };
+const STATUSES = { "New": "#8b5cf6", "In Progress": "#3b82f6", "In Review": "#f59e0b", "Done": "#22c55e" };
+const PLATFORMS = ["Instagram","LinkedIn","Twitter/X","Facebook","TikTok","YouTube","Web","Email","Print","Internal"];
+const FLEX = ["Hard deadline","Slightly flexible","Flexible","Very flexible","Whenever possible"];
+
+let selectedPriority = "Medium";
+let selectedPlatforms = new Set();
+let filterPriority = "All";
+let filterStatus = "All";
+let expandedId = null;
+let nextId = 3;
+
+let requests = [
+  { id:1, title:"Q3 Campaign Hero Banner", requester:"Sarah Chen", team:"Marketing", priority:"High", assetType:"Ad Creative", platforms:["Instagram","Facebook","Web"], objective:"Drive signups for summer promo", audience:"25-40 professionals", keyMessage:"50% off annual plans", cta:"Start Free Trial", copy:"Provided in brief doc", dimensions:"1080x1080, 1200x628, 1440x600", brandNotes:"Use summer palette", references:"See Figma board link", initiative:"Q3 Growth Push", dueDate:"2026-03-05", dueFlex:1, notes:"", status:"In Progress", createdAt:"2026-02-20" },
+  { id:2, title:"Investor Deck Refresh", requester:"Mark Liu", team:"Executive", priority:"Urgent", assetType:"Presentation / Deck", platforms:["Internal"], objective:"Updated deck for Series C meetings", audience:"Investors / VCs", keyMessage:"Growth trajectory & market fit", cta:"N/A", copy:"Content in shared doc", dimensions:"16:9", brandNotes:"Formal tone, dark mode variant", references:"", initiative:"Series C", dueDate:"2026-03-01", dueFlex:0, notes:"CFO final approval needed", status:"New", createdAt:"2026-02-24" }
+];
+
+// Init priority buttons
+(function(){
+  const c = document.getElementById("priorityBtns");
+  Object.keys(PRIORITIES).forEach(p => {
+    const b = document.createElement("button");
+    b.className = "priority-btn" + (p === selectedPriority ? " active" : "");
+    b.textContent = p;
+    b.style.color = PRIORITIES[p];
+    if(p === selectedPriority) { b.style.borderColor = PRIORITIES[p]; b.style.borderWidth = "2px"; b.style.background = PRIORITIES[p] + "18"; }
+    b.onclick = () => { selectedPriority = p; renderPriority(); };
+    c.appendChild(b);
+  });
+})();
+
+function renderPriority(){
+  document.querySelectorAll("#priorityBtns .priority-btn").forEach(b => {
+    const p = b.textContent;
+    const act = p === selectedPriority;
+    b.className = "priority-btn" + (act ? " active" : "");
+    b.style.borderColor = act ? PRIORITIES[p] : "#e5e7eb";
+    b.style.borderWidth = act ? "2px" : "1px";
+    b.style.background = act ? PRIORITIES[p] + "18" : "#fff";
+  });
+}
+
+// Init platform chips
+(function(){
+  const c = document.getElementById("platformChips");
+  PLATFORMS.forEach(p => {
+    const b = document.createElement("button");
+    b.className = "platform-chip";
+    b.textContent = p;
+    b.onclick = () => { selectedPlatforms.has(p) ? selectedPlatforms.delete(p) : selectedPlatforms.add(p); b.className = "platform-chip" + (selectedPlatforms.has(p) ? " active" : ""); };
+    c.appendChild(b);
+  });
+})();
+
+function updateFlexLabel(){
+  const v = document.getElementById("f-dueFlex").value;
+  document.getElementById("flexLabel").textContent = "Due date is: " + FLEX[v];
+}
+
+function switchTab(tab){
+  document.querySelectorAll(".tab").forEach(t => { t.className = "tab" + (t.dataset.tab === tab ? " active" : ""); });
+  document.getElementById("formView").className = tab === "form" ? "" : "hidden";
+  document.getElementById("queueView").className = tab === "queue" ? "" : "hidden";
+  if(tab === "queue") renderQueue();
+}
+
+function submitForm(){
+  const g = id => document.getElementById(id).value;
+  if(!g("f-title") || !g("f-requester") || !g("f-assetType") || !g("f-objective") || !g("f-dueDate")){
+    alert("Please fill in all required fields (marked with *)"); return;
+  }
+  requests.unshift({
+    id: nextId++, title: g("f-title"), requester: g("f-requester"), team: g("f-team"),
+    priority: selectedPriority, assetType: g("f-assetType"), platforms: [...selectedPlatforms],
+    objective: g("f-objective"), audience: g("f-audience"), keyMessage: g("f-keyMessage"),
+    cta: g("f-cta"), dimensions: g("f-dimensions"), copy: g("f-copy"), brandNotes: g("f-brandNotes"),
+    references: g("f-references"), initiative: g("f-initiative"), dueDate: g("f-dueDate"),
+    dueFlex: parseInt(g("f-dueFlex")), notes: g("f-notes"), status: "New",
+    createdAt: new Date().toISOString().slice(0,10)
+  });
+  document.getElementById("queueCount").textContent = requests.length;
+  // Reset
+  ["f-title","f-requester","f-team","f-objective","f-audience","f-keyMessage","f-cta","f-dimensions","f-copy","f-brandNotes","f-references","f-initiative","f-notes"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("f-assetType").value = "";
+  document.getElementById("f-dueDate").value = "";
+  document.getElementById("f-dueFlex").value = 2;
+  selectedPriority = "Medium"; renderPriority();
+  selectedPlatforms.clear();
+  document.querySelectorAll(".platform-chip").forEach(c => c.className = "platform-chip");
+  updateFlexLabel();
+  const t = document.getElementById("toast"); t.className = "toast"; setTimeout(() => t.className = "toast hidden", 3000);
+}
+
+function renderQueue(){
+  // Filters
+  const fb = document.getElementById("filtersBar");
+  fb.innerHTML = '<span class="label">FILTER:</span>';
+  ["All",...Object.keys(PRIORITIES)].forEach(p => {
+    const b = document.createElement("button");
+    b.className = "filter-btn" + (filterPriority === p ? " active" : "");
+    b.textContent = p;
+    b.onclick = () => { filterPriority = p; renderQueue(); };
+    fb.appendChild(b);
+  });
+  fb.innerHTML += '<span class="divider">|</span>';
+  ["All",...Object.keys(STATUSES)].forEach(s => {
+    const b = document.createElement("button");
+    b.className = "filter-btn" + (filterStatus === s ? " active" : "");
+    b.textContent = s;
+    b.onclick = () => { filterStatus = s; renderQueue(); };
+    fb.appendChild(b);
+  });
+
+  const list = document.getElementById("queueList");
+  const filtered = requests.filter(r =>
+    (filterPriority === "All" || r.priority === filterPriority) &&
+    (filterStatus === "All" || r.status === filterStatus)
+  );
+
+  if(!filtered.length){ list.innerHTML = '<p class="empty">No requests match your filters.</p>'; return; }
+
+  list.innerHTML = filtered.map(r => {
+    const exp = expandedId === r.id;
+    const sc = STATUSES[r.status];
+    const pc = PRIORITIES[r.priority];
+    const detailRow = (label, val, span) => val ? `<div${span ? ' class="span2"' : ''}><div class="detail-label">${label}</div><div class="detail-value">${val}</div></div>` : '';
+    const statusBtns = Object.keys(STATUSES).map(s =>
+      `<button class="status-btn${r.status===s?' active':''}" style="${r.status===s?`border-color:${STATUSES[s]};border-width:1.5px;background:${STATUSES[s]}18;color:${STATUSES[s]}`:''}" onclick="event.stopPropagation();updateStatus(${r.id},'${s}')">${s}</button>`
+    ).join('');
+
+    return `<div class="card${exp?' expanded':''}" onclick="toggleCard(${r.id})">
+      <div class="card-row">
+        <div class="priority-bar" style="background:${pc}"></div>
+        <div class="card-info"><div class="card-title">${r.title}</div><div class="card-meta">${r.requester} · ${r.team} · ${r.assetType}</div></div>
+        <span class="status-badge" style="background:${sc}18;color:${sc}">${r.status}</span>
+        <span class="card-due">Due ${r.dueDate}</span>
+        <span class="chevron${exp?' open':''}">▾</span>
+      </div>
+      ${exp ? `<div class="card-detail" onclick="event.stopPropagation()">
+        <div class="detail-grid">
+          ${detailRow("Objective", r.objective)}${detailRow("Audience", r.audience)}
+          ${detailRow("Brand Message", r.keyMessage)}${detailRow("CTA", r.cta)}
+          ${detailRow("Platforms", r.platforms?.join(", "))}${detailRow("Dimensions", r.dimensions)}
+          ${detailRow("Copy / Content", r.copy, true)}
+          ${detailRow("Brand Notes", r.brandNotes)}${detailRow("References", r.references)}
+          ${detailRow("Initiative", r.initiative)}
+          ${detailRow("Due Flexibility", r.dueFlex !== undefined ? FLEX[r.dueFlex] : null)}
+          ${r.notes ? detailRow("Notes", r.notes, true) : ''}
+        </div>
+        <div class="status-btns"><span>STATUS:</span>${statusBtns}</div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(id){ expandedId = expandedId === id ? null : id; renderQueue(); }
+function updateStatus(id, s){ requests = requests.map(r => r.id === id ? {...r, status: s} : r); renderQueue(); }
+</script>
+</body>
+</html>
